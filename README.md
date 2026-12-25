@@ -19,6 +19,7 @@ The application has been tested locally and on the deployed production environme
 - AI-based chat moderation.
 - Chat rate limiting.
 - AI-generated cricket commentary.
+- AI commentary generation is throttled to reduce API usage while keeping live delivery broadcasting independent of AI responses.
 - Ask Match AI responses.
 - Responsive desktop and mobile UI.
 - Production deployment on Vercel and Render.
