@@ -13,6 +13,9 @@ const RUN_OPTIONS = [0, 0, 1, 1, 1, 2, 2, 3, 4, 4, 6];
 
 let simulatorStarted = false;
 
+// Generate AI commentary once every 6 deliveries.
+const AI_COMMENTARY_INTERVAL = 6;
+
 async function createDemoMatch() {
   let match = await Match.findOne({ slug: "demo" });
 
@@ -68,7 +71,7 @@ async function simulateDemoDelivery() {
   const updatedMatch = await Match.findOneAndUpdate(
     { _id: match._id },
     { $inc: { lastSeq: 1 } },
-    { new: true }
+    { returnDocument: "after" }
   );
 
   const newBall = await Ball.create({
@@ -86,29 +89,31 @@ async function simulateDemoDelivery() {
     commentary: "",
   });
 
-  // Broadcast the delivery immediately.
+  // Broadcast every delivery immediately.
   broadcastBall(newBall);
 
   console.log(
     `Demo delivery: innings ${innings}, ${over}.${ballNumber}, ${runs} runs`
   );
 
-  // Generate commentary in the background.
-  generateCommentary(newBall)
-    .then(async (commentary) => {
-      const updatedBall = await Ball.findByIdAndUpdate(
-        newBall._id,
-        { commentary },
-        { new: true }
-      );
+  // Generate AI commentary only once every 6 deliveries.
+  if (newBall.seq % AI_COMMENTARY_INTERVAL === 0) {
+    generateCommentary(newBall)
+      .then(async (commentary) => {
+        const updatedBall = await Ball.findByIdAndUpdate(
+          newBall._id,
+          { commentary },
+          { returnDocument: "after" }
+        );
 
-      if (updatedBall) {
-        broadcastCommentary(updatedBall);
-      }
-    })
-    .catch((error) => {
-      console.error("Demo AI commentary error:", error.message);
-    });
+        if (updatedBall) {
+          broadcastCommentary(updatedBall);
+        }
+      })
+      .catch((error) => {
+        console.error("Demo AI commentary error:", error.message);
+      });
+  }
 }
 
 async function startDemoSimulator() {
@@ -130,7 +135,7 @@ async function startDemoSimulator() {
         console.error("Demo simulator error:", error.message);
       }
 
-      // Schedule the next delivery after the previous operation finishes.
+      // Continue generating deliveries every 2 seconds.
       setTimeout(runNextDelivery, 2000);
     };
 
