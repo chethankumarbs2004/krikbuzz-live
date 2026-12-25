@@ -23,16 +23,18 @@ function App() {
     error
   } = useLiveMatch(MATCH_ID);
 
-  const score = calculateLiveScore(balls);
-
-  // ============================================
-  // DYNAMIC PREDICTION OVER CALCULATION
-  // ============================================
+  // CURRENT INNINGS
+  const currentInnings = balls.length > 0
+    ? Math.max(...balls.map((ball) => Number(ball.innings) || 1))
+    : 1;
 
   const currentInningsBalls = balls.filter(
-    (ball) => ball.innings === 1
+    (ball) => Number(ball.innings) === currentInnings
   );
 
+  const score = calculateLiveScore(currentInningsBalls);
+
+  // DYNAMIC PREDICTION OVER
   const legalBallCount = currentInningsBalls.filter(
     (ball) => ball.isLegal
   ).length;
@@ -49,46 +51,31 @@ function App() {
     Math.floor(legalBallCount / 6) +
     (currentOverStarted ? 1 : 0);
 
-  // ============================================
   // CHAT
-  // ============================================
-
   const [chatMessages, setChatMessages] = useState([]);
   const [chatLoading, setChatLoading] = useState(false);
   const [chatText, setChatText] = useState('');
   const [sendingChat, setSendingChat] = useState(false);
   const [chatError, setChatError] = useState('');
 
-  // ============================================
   // ASK MATCH AI
-  // ============================================
-
   const [question, setQuestion] = useState('');
   const [answer, setAnswer] = useState('');
   const [asking, setAsking] = useState(false);
   const [askError, setAskError] = useState('');
 
-  // ============================================
   // PREDICTIONS
-  // ============================================
-
   const [predictionBucket, setPredictionBucket] = useState('6-10');
   const [predictionMessage, setPredictionMessage] = useState('');
   const [predictionError, setPredictionError] = useState('');
   const [submittingPrediction, setSubmittingPrediction] = useState(false);
 
-  // ============================================
   // LEADERBOARD
-  // ============================================
-
   const [leaderboard, setLeaderboard] = useState([]);
   const [leaderboardLoading, setLeaderboardLoading] = useState(false);
   const [leaderboardError, setLeaderboardError] = useState('');
 
-  // ============================================
   // ADMIN SIMULATION
-  // ============================================
-
   const [simulation, setSimulation] = useState({
     innings: 1,
     batter: '',
@@ -104,10 +91,7 @@ function App() {
   const [simulationMessage, setSimulationMessage] = useState('');
   const [simulationError, setSimulationError] = useState('');
 
-  // ============================================
-  // MERGE CHAT HISTORY AND LIVE MESSAGES
-  // ============================================
-
+  // MERGE LIVE CHAT MESSAGES
   useEffect(() => {
     setChatMessages((previousMessages) => {
       const messageMap = new Map();
@@ -124,10 +108,7 @@ function App() {
     });
   }, [liveChatMessages]);
 
-  // ============================================
-  // LOAD PREVIOUS CHAT MESSAGES
-  // ============================================
-
+  // LOAD CHAT HISTORY
   useEffect(() => {
     if (!user) return;
 
@@ -163,10 +144,7 @@ function App() {
     loadChatHistory();
   }, [user]);
 
-  // ============================================
   // SEND CHAT MESSAGE
-  // ============================================
-
   async function handleSendMessage(e) {
     e.preventDefault();
 
@@ -216,10 +194,7 @@ function App() {
     }
   }
 
-  // ============================================
   // ASK MATCH AI
-  // ============================================
-
   async function handleAskMatch(e) {
     e.preventDefault();
 
@@ -261,10 +236,7 @@ function App() {
     }
   }
 
-  // ============================================
   // SUBMIT PREDICTION
-  // ============================================
-
   async function handleSubmitPrediction(e) {
     e.preventDefault();
 
@@ -286,7 +258,7 @@ function App() {
             Authorization: `Bearer ${token}`
           },
           body: JSON.stringify({
-            innings: 1,
+            innings: currentInnings,
             over: nextPredictionOver,
             bucket: predictionBucket
           })
@@ -300,7 +272,7 @@ function App() {
       }
 
       setPredictionMessage(
-        `Prediction submitted successfully for over ${nextPredictionOver + 1}!`
+        `Prediction submitted successfully for innings ${currentInnings}, over ${nextPredictionOver + 1}!`
       );
     } catch (err) {
       setPredictionError(err.message);
@@ -309,10 +281,7 @@ function App() {
     }
   }
 
-  // ============================================
   // LOAD LEADERBOARD
-  // ============================================
-
   async function loadLeaderboard() {
     try {
       setLeaderboardLoading(true);
@@ -336,10 +305,7 @@ function App() {
     }
   }
 
-  // ============================================
   // ADMIN: SIMULATE DELIVERY
-  // ============================================
-
   async function handleSimulateBall(e) {
     e.preventDefault();
 
@@ -393,19 +359,13 @@ function App() {
     }
   }
 
-  // ============================================
   // LOGOUT
-  // ============================================
-
   function handleLogout() {
     logout();
     setUser(null);
   }
 
-  // ============================================
   // UPDATE SIMULATION
-  // ============================================
-
   function updateSimulation(field, value) {
     setSimulation((previous) => ({
       ...previous,
@@ -413,22 +373,15 @@ function App() {
     }));
   }
 
-  // ============================================
   // AUTHENTICATION
-  // ============================================
-
   if (!user) {
     return <Auth onLoginSuccess={setUser} />;
   }
 
-  // ============================================
   // MAIN APPLICATION
-  // ============================================
-
   return (
     <div className="app">
 
-      {/* Navigation */}
       <header className="navbar">
         <div className="brand">
           <span className="brand-icon">🏏</span>
@@ -437,7 +390,6 @@ function App() {
 
         <div className="navbar-user">
           <span>Welcome, {user.name}</span>
-
           <button className="login-btn" onClick={handleLogout}>
             Logout
           </button>
@@ -446,7 +398,6 @@ function App() {
 
       <main className="container">
 
-        {/* Welcome Section */}
         <section className="welcome">
           <div>
             <p className="eyebrow">LIVE CRICKET EXPERIENCE</p>
@@ -462,14 +413,13 @@ function App() {
           </div>
         </section>
 
-        {/* Loading and Error Messages */}
         {loading && (
           <p className="info-message">Loading match information...</p>
         )}
 
         {error && <p className="error-message">{error}</p>}
 
-        {/* Live Match Score Card */}
+        {/* LIVE MATCH SCORE */}
         <section className="match-card">
 
           <div className="match-header">
@@ -502,14 +452,14 @@ function App() {
           </div>
 
           <div className="match-footer">
-            <span>Innings 1</span>
+            <span>Innings {currentInnings}</span>
             <span>Legal Balls: {score.legalBalls}</span>
             <span>Venue: Melbourne Cricket Ground</span>
           </div>
 
         </section>
 
-        {/* Commentary and Statistics */}
+        {/* COMMENTARY */}
         <div className="content-grid">
 
           <section className="panel commentary-panel">
@@ -523,14 +473,14 @@ function App() {
               <span className="live-label">LIVE</span>
             </div>
 
-            {balls.length === 0 && !loading && (
+            {currentInningsBalls.length === 0 && !loading && (
               <p className="empty-message">
-                No deliveries available yet.
+                Waiting for the first delivery of this innings.
               </p>
             )}
 
             <div className="commentary-list">
-              {[...balls].reverse().map((item) => (
+              {[...currentInningsBalls].reverse().map((item) => (
                 <div className="delivery" key={item.seq}>
 
                   <div className="over-number">
@@ -559,7 +509,7 @@ function App() {
                     ) : item.runs === 6 ? (
                       <span className="four">6</span>
                     ) : (
-                      <span className="stat">
+                      <span className="ball-result">
                         {item.runs + item.extras}
                       </span>
                     )}
@@ -571,7 +521,7 @@ function App() {
 
           </section>
 
-          {/* Match Statistics */}
+          {/* MATCH STATISTICS */}
           <section className="panel stats-panel">
 
             <div className="panel-heading">
@@ -613,7 +563,12 @@ function App() {
             </div>
 
             <div className="match-status">
-              <span>Total Deliveries</span>
+              <span>Current Innings Deliveries</span>
+              <strong>{currentInningsBalls.length}</strong>
+            </div>
+
+            <div className="match-status">
+              <span>Total Match Deliveries</span>
               <strong>{balls.length}</strong>
             </div>
 
@@ -621,7 +576,7 @@ function App() {
 
         </div>
 
-        {/* Admin Dashboard */}
+        {/* ADMIN DASHBOARD */}
         {user.role === 'admin' && (
           <section className="panel admin-panel">
 
@@ -687,9 +642,7 @@ function App() {
                   }
                 >
                   {[0, 1, 2, 3, 4, 5, 6].map((run) => (
-                    <option key={run} value={run}>
-                      {run}
-                    </option>
+                    <option key={run} value={run}>{run}</option>
                   ))}
                 </select>
               </div>
@@ -771,10 +724,9 @@ function App() {
           </section>
         )}
 
-        {/* Prediction and Leaderboard */}
+        {/* PREDICTION AND LEADERBOARD */}
         <div className="content-grid">
 
-          {/* Prediction */}
           <section className="panel">
 
             <div className="panel-heading">
@@ -788,10 +740,7 @@ function App() {
               Predict how many runs will be scored in over {nextPredictionOver + 1}.
             </p>
 
-            <form
-              className="feature-form"
-              onSubmit={handleSubmitPrediction}
-            >
+            <form className="feature-form" onSubmit={handleSubmitPrediction}>
 
               <label htmlFor="predictionBucket">
                 Select your prediction
@@ -827,7 +776,7 @@ function App() {
 
           </section>
 
-          {/* Leaderboard */}
+          {/* LEADERBOARD */}
           <section className="panel">
 
             <div className="panel-heading">
@@ -885,7 +834,7 @@ function App() {
 
         </div>
 
-        {/* Ask Match AI */}
+        {/* ASK MATCH AI */}
         <section className="panel ai-panel">
 
           <div className="panel-heading">
@@ -935,7 +884,7 @@ function App() {
 
         </section>
 
-        {/* Live Chat */}
+        {/* LIVE CHAT */}
         <section className="panel chat-panel">
 
           <div className="panel-heading">
@@ -948,9 +897,7 @@ function App() {
           </div>
 
           {chatLoading && (
-            <p className="info-message">
-              Loading chat messages...
-            </p>
+            <p className="info-message">Loading chat messages...</p>
           )}
 
           <div className="chat-messages">
@@ -1012,10 +959,23 @@ function App() {
 
         </section>
 
-        {/* Footer */}
+        {/* DEVELOPER CREDIT */}
         <footer className="footer">
-          <p>© 2026 Krikbuzz Live. Built for cricket fans.</p>
+          <p>© 2026 Krikbuzz Live. All rights reserved.</p>
           <p>Live Scores • Predictions • AI Commentary • Fan Chat</p>
+
+          <p className="developer-credit">
+            Designed &amp; Developed by <strong>Chethankumar B S</strong>
+          </p>
+
+          <a
+            href="https://github.com/chethankumarbs2004/krikbuzz-live"
+            target="_blank"
+            rel="noreferrer"
+            className="github-link"
+          >
+            View Source on GitHub ↗
+          </a>
         </footer>
 
       </main>
