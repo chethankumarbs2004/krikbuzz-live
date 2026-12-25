@@ -11,39 +11,88 @@ const generateCommentary = require("./aiCommentary");
 
 const RUN_OPTIONS = [0, 0, 1, 1, 1, 2, 2, 3, 4, 4, 6];
 
+const INDIA_PLAYERS = [
+  "Abhishek Sharma",
+  "Vaibhav Sooryavanshi",
+  "Tilak Varma",
+  "Shreyas Iyer",
+  "Axar Patel",
+  "Shahbaz Ahmed",
+  "Naman Dhir",
+  "Shivam Dube",
+  "Ishan Kishan",
+  "Prabhsimran Singh",
+  "Varun Chakaravarthy",
+  "Arshdeep Singh",
+  "Prince Yadav",
+  "Mohammed Siraj",
+  "Gurnoor Brar",
+];
+
+const AUSTRALIA_PLAYERS = [
+  "Mitchell Marsh",
+  "Xavier Bartlett",
+  "Mahli Beardman",
+  "Nikhil Chaudhary",
+  "Tim David",
+  "Joel Davies",
+  "Jack Edwards",
+  "Nathan Ellis",
+  "Jake Fraser-McGurk",
+  "Sam Harper",
+  "Spencer Johnson",
+  "Mitch Owen",
+  "Lachlan Shaw",
+  "Adam Zampa",
+];
+
+const INDIA_BOWLERS = [
+  "Arshdeep Singh",
+  "Varun Chakaravarthy",
+  "Axar Patel",
+  "Mohammed Siraj",
+  "Shivam Dube",
+];
+
+const AUSTRALIA_BOWLERS = [
+  "Xavier Bartlett",
+  "Nathan Ellis",
+  "Adam Zampa",
+  "Spencer Johnson",
+  "Mitchell Marsh",
+];
+
 let simulatorStarted = false;
 let aiCommentaryDisabledUntil = 0;
 
-// Try Gemini once every 6 deliveries.
 const AI_COMMENTARY_INTERVAL = 6;
 
-// Generate immediate commentary using actual delivery data.
 function generateFallbackCommentary(ball) {
   const runs = Number(ball.runs) || 0;
   const extras = Number(ball.extras) || 0;
   const wickets = Number(ball.wickets) || 0;
 
   if (wickets > 0) {
-    return `OUT! A wicket falls. ${ball.batter} is dismissed. The batting side loses a wicket.`;
+    return `OUT! ${ball.batter} is dismissed. A crucial breakthrough for the bowling side!`;
   }
 
   if (extras > 0) {
-    return `${extras} extra run${extras > 1 ? "s" : ""} conceded. The delivery adds to the team's total.`;
+    return `${extras} extra run${extras > 1 ? "s" : ""} conceded. The batting side adds to its total.`;
   }
 
   if (runs === 0) {
-    return `${ball.batter} plays a dot ball. No runs added to the scoreboard.`;
+    return `${ball.batter} defends the delivery. A dot ball, no runs added.`;
   }
 
   if (runs === 4) {
-    return `FOUR! ${ball.batter} finds the boundary. Four runs added to the total.`;
+    return `FOUR! ${ball.batter} finds the boundary. Excellent batting!`;
   }
 
   if (runs === 6) {
-    return `SIX! ${ball.batter} sends the ball over the boundary. Maximum runs!`;
+    return `SIX! ${ball.batter} sends it over the boundary. Maximum!`;
   }
 
-  return `${ball.batter} scores ${runs} run${runs > 1 ? "s" : ""}. The batting side keeps moving forward.`;
+  return `${ball.batter} picks up ${runs} run${runs > 1 ? "s" : ""}.`;
 }
 
 async function createDemoMatch() {
@@ -81,7 +130,6 @@ async function simulateDemoDelivery() {
     isLegal: true,
   });
 
-  // Start another innings after 20 completed overs.
   if (legalBallCount >= match.totalOvers * 6) {
     match.currentInnings += 1;
     await match.save();
@@ -92,6 +140,34 @@ async function simulateDemoDelivery() {
 
   const over = Math.floor(legalBallCount / 6);
   const ballNumber = (legalBallCount % 6) + 1;
+
+  const isIndiaBatting = innings % 2 === 1;
+
+  const battingTeam = isIndiaBatting
+    ? INDIA_PLAYERS
+    : AUSTRALIA_PLAYERS;
+
+  const bowlingTeam = isIndiaBatting
+    ? AUSTRALIA_BOWLERS
+    : INDIA_BOWLERS;
+
+  // Count wickets to determine the next batter.
+  const wicketsSoFar = await Ball.countDocuments({
+    matchId: match._id,
+    innings,
+    wickets: { $gt: 0 },
+  });
+
+  const batterIndex = Math.min(
+    wicketsSoFar,
+    battingTeam.length - 1
+  );
+
+  // Rotate bowlers after every over.
+  const bowlerIndex = over % bowlingTeam.length;
+
+  const batter = battingTeam[batterIndex];
+  const bowler = bowlingTeam[bowlerIndex];
 
   const runs =
     RUN_OPTIONS[Math.floor(Math.random() * RUN_OPTIONS.length)];
@@ -110,40 +186,38 @@ async function simulateDemoDelivery() {
     seq: updatedMatch.lastSeq,
     over,
     ball: ballNumber,
-    batter: innings % 2 === 1 ? "Demo Batter A" : "Demo Batter B",
-    bowler: innings % 2 === 1 ? "Demo Bowler B" : "Demo Bowler A",
+    batter,
+    bowler,
     runs,
     extras: 0,
     wickets,
     isLegal: true,
-
-    // Every delivery immediately receives commentary.
     commentary: "",
   });
 
-  // Generate rule-based commentary immediately.
-  const fallbackCommentary = generateFallbackCommentary(newBall);
-
-  newBall.commentary = fallbackCommentary;
+  // Generate immediate fallback commentary.
+  newBall.commentary = generateFallbackCommentary(newBall);
   await newBall.save();
 
-  // Broadcast the delivery with commentary.
+  // Broadcast delivery with commentary.
   broadcastBall(newBall);
 
   console.log(
-    `Demo delivery: innings ${innings}, ${over}.${ballNumber}, ${runs} runs`
+    `Demo delivery: innings ${innings}, ${over}.${ballNumber}, ${batter} vs ${bowler}, ${runs} runs`
   );
 
-  // Do not call Gemini while its quota cooldown is active.
   if (Date.now() < aiCommentaryDisabledUntil) {
     return;
   }
 
-  // Generate AI commentary once every 6 deliveries.
+  // Try Gemini once every six deliveries.
   if (newBall.seq % AI_COMMENTARY_INTERVAL === 0) {
     generateCommentary(newBall)
       .then(async (commentary) => {
-        if (!commentary || !commentary.trim()) {
+        if (
+          typeof commentary !== "string" ||
+          !commentary.trim()
+        ) {
           return;
         }
 
@@ -155,7 +229,10 @@ async function simulateDemoDelivery() {
 
         if (updatedBall) {
           broadcastCommentary(updatedBall);
-          console.log("AI commentary updated for delivery:", newBall.seq);
+          console.log(
+            "AI commentary updated for delivery:",
+            newBall.seq
+          );
         }
       })
       .catch((error) => {
@@ -163,12 +240,15 @@ async function simulateDemoDelivery() {
 
         console.error("Demo AI commentary error:", message);
 
-        // Pause Gemini requests after quota or API errors.
         if (/429|RESOURCE_EXHAUSTED|quota/i.test(message)) {
-          aiCommentaryDisabledUntil = Date.now() + 12 * 60 * 60 * 1000;
+          aiCommentaryDisabledUntil =
+            Date.now() + 12 * 60 * 60 * 1000;
+
           console.log("Gemini quota cooldown activated for 12 hours.");
         } else {
-          aiCommentaryDisabledUntil = Date.now() + 5 * 60 * 1000;
+          aiCommentaryDisabledUntil =
+            Date.now() + 5 * 60 * 1000;
+
           console.log("Gemini commentary cooldown activated for 5 minutes.");
         }
       });
@@ -200,7 +280,11 @@ async function startDemoSimulator() {
     await runNextDelivery();
   } catch (error) {
     simulatorStarted = false;
-    console.error("Unable to start demo simulator:", error.message);
+
+    console.error(
+      "Unable to start demo simulator:",
+      error.message
+    );
   }
 }
 
