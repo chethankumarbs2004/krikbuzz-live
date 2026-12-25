@@ -25,31 +25,70 @@ function App() {
 
   const score = calculateLiveScore(balls);
 
-  // Chat
+  // ============================================
+  // DYNAMIC PREDICTION OVER CALCULATION
+  // ============================================
+
+  const currentInningsBalls = balls.filter(
+    (ball) => ball.innings === 1
+  );
+
+  const legalBallCount = currentInningsBalls.filter(
+    (ball) => ball.isLegal
+  ).length;
+
+  const latestDelivery = [...currentInningsBalls].sort(
+    (a, b) => b.seq - a.seq
+  )[0];
+
+  const currentOverStarted =
+    legalBallCount % 6 !== 0 ||
+    (latestDelivery && !latestDelivery.isLegal);
+
+  const nextPredictionOver =
+    Math.floor(legalBallCount / 6) +
+    (currentOverStarted ? 1 : 0);
+
+  // ============================================
+  // CHAT
+  // ============================================
+
   const [chatMessages, setChatMessages] = useState([]);
   const [chatLoading, setChatLoading] = useState(false);
   const [chatText, setChatText] = useState('');
   const [sendingChat, setSendingChat] = useState(false);
   const [chatError, setChatError] = useState('');
 
-  // Ask Match AI
+  // ============================================
+  // ASK MATCH AI
+  // ============================================
+
   const [question, setQuestion] = useState('');
   const [answer, setAnswer] = useState('');
   const [asking, setAsking] = useState(false);
   const [askError, setAskError] = useState('');
 
-  // Predictions
+  // ============================================
+  // PREDICTIONS
+  // ============================================
+
   const [predictionBucket, setPredictionBucket] = useState('6-10');
   const [predictionMessage, setPredictionMessage] = useState('');
   const [predictionError, setPredictionError] = useState('');
   const [submittingPrediction, setSubmittingPrediction] = useState(false);
 
-  // Leaderboard
+  // ============================================
+  // LEADERBOARD
+  // ============================================
+
   const [leaderboard, setLeaderboard] = useState([]);
   const [leaderboardLoading, setLeaderboardLoading] = useState(false);
   const [leaderboardError, setLeaderboardError] = useState('');
 
-  // Admin simulation
+  // ============================================
+  // ADMIN SIMULATION
+  // ============================================
+
   const [simulation, setSimulation] = useState({
     innings: 1,
     batter: '',
@@ -65,7 +104,10 @@ function App() {
   const [simulationMessage, setSimulationMessage] = useState('');
   const [simulationError, setSimulationError] = useState('');
 
-  // Merge chat history and live messages
+  // ============================================
+  // MERGE CHAT HISTORY AND LIVE MESSAGES
+  // ============================================
+
   useEffect(() => {
     setChatMessages((previousMessages) => {
       const messageMap = new Map();
@@ -82,7 +124,10 @@ function App() {
     });
   }, [liveChatMessages]);
 
-  // Load previous chat messages
+  // ============================================
+  // LOAD PREVIOUS CHAT MESSAGES
+  // ============================================
+
   useEffect(() => {
     if (!user) return;
 
@@ -92,11 +137,14 @@ function App() {
 
         const token = sessionStorage.getItem('token');
 
-        const response = await fetch(`${API_URL}/matches/${MATCH_ID}/chat`, {
-          headers: {
-            Authorization: `Bearer ${token}`
+        const response = await fetch(
+          `${API_URL}/matches/${MATCH_ID}/chat`,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`
+            }
           }
-        });
+        );
 
         const data = await response.json();
 
@@ -115,7 +163,10 @@ function App() {
     loadChatHistory();
   }, [user]);
 
-  // Send chat message
+  // ============================================
+  // SEND CHAT MESSAGE
+  // ============================================
+
   async function handleSendMessage(e) {
     e.preventDefault();
 
@@ -129,14 +180,17 @@ function App() {
 
       const token = sessionStorage.getItem('token');
 
-      const response = await fetch(`${API_URL}/matches/${MATCH_ID}/chat`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
-        },
-        body: JSON.stringify({ text })
-      });
+      const response = await fetch(
+        `${API_URL}/matches/${MATCH_ID}/chat`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`
+          },
+          body: JSON.stringify({ text })
+        }
+      );
 
       const data = await response.json();
 
@@ -162,7 +216,10 @@ function App() {
     }
   }
 
-  // Ask Match AI
+  // ============================================
+  // ASK MATCH AI
+  // ============================================
+
   async function handleAskMatch(e) {
     e.preventDefault();
 
@@ -177,14 +234,17 @@ function App() {
 
       const token = sessionStorage.getItem('token');
 
-      const response = await fetch(`${API_URL}/matches/${MATCH_ID}/ask`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
-        },
-        body: JSON.stringify({ question: text })
-      });
+      const response = await fetch(
+        `${API_URL}/matches/${MATCH_ID}/ask`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`
+          },
+          body: JSON.stringify({ question: text })
+        }
+      );
 
       const data = await response.json();
 
@@ -201,9 +261,14 @@ function App() {
     }
   }
 
-  // Submit prediction
+  // ============================================
+  // SUBMIT PREDICTION
+  // ============================================
+
   async function handleSubmitPrediction(e) {
     e.preventDefault();
+
+    if (submittingPrediction) return;
 
     try {
       setSubmittingPrediction(true);
@@ -212,18 +277,21 @@ function App() {
 
       const token = sessionStorage.getItem('token');
 
-      const response = await fetch(`${API_URL}/matches/${MATCH_ID}/predictions`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
-        },
-        body: JSON.stringify({
-          innings: 1,
-          over: 3,
-          bucket: predictionBucket
-        })
-      });
+      const response = await fetch(
+        `${API_URL}/matches/${MATCH_ID}/predictions`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`
+          },
+          body: JSON.stringify({
+            innings: 1,
+            over: nextPredictionOver,
+            bucket: predictionBucket
+          })
+        }
+      );
 
       const data = await response.json();
 
@@ -231,7 +299,9 @@ function App() {
         throw new Error(data.message || 'Unable to submit prediction');
       }
 
-      setPredictionMessage('Prediction submitted successfully!');
+      setPredictionMessage(
+        `Prediction submitted successfully for over ${nextPredictionOver + 1}!`
+      );
     } catch (err) {
       setPredictionError(err.message);
     } finally {
@@ -239,13 +309,19 @@ function App() {
     }
   }
 
-  // Load leaderboard
+  // ============================================
+  // LOAD LEADERBOARD
+  // ============================================
+
   async function loadLeaderboard() {
     try {
       setLeaderboardLoading(true);
       setLeaderboardError('');
 
-      const response = await fetch(`${API_URL}/matches/${MATCH_ID}/leaderboard`);
+      const response = await fetch(
+        `${API_URL}/matches/${MATCH_ID}/leaderboard`
+      );
+
       const data = await response.json();
 
       if (!response.ok) {
@@ -260,7 +336,10 @@ function App() {
     }
   }
 
-  // Admin: simulate delivery
+  // ============================================
+  // ADMIN: SIMULATE DELIVERY
+  // ============================================
+
   async function handleSimulateBall(e) {
     e.preventDefault();
 
@@ -271,23 +350,26 @@ function App() {
 
       const token = sessionStorage.getItem('token');
 
-      const response = await fetch(`${API_URL}/matches/${MATCH_ID}/simulate`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
-        },
-        body: JSON.stringify({
-          innings: simulation.innings,
-          batter: simulation.batter,
-          bowler: simulation.bowler,
-          runs: simulation.runs,
-          extras: simulation.extras,
-          wickets: simulation.wickets,
-          isLegal: simulation.isLegal,
-          commentary: simulation.commentary
-        })
-      });
+      const response = await fetch(
+        `${API_URL}/matches/${MATCH_ID}/simulate`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`
+          },
+          body: JSON.stringify({
+            innings: simulation.innings,
+            batter: simulation.batter,
+            bowler: simulation.bowler,
+            runs: simulation.runs,
+            extras: simulation.extras,
+            wickets: simulation.wickets,
+            isLegal: simulation.isLegal,
+            commentary: simulation.commentary
+          })
+        }
+      );
 
       const data = await response.json();
 
@@ -304,7 +386,6 @@ function App() {
         wickets: 0,
         commentary: ''
       }));
-
     } catch (err) {
       setSimulationError(err.message);
     } finally {
@@ -312,10 +393,18 @@ function App() {
     }
   }
 
+  // ============================================
+  // LOGOUT
+  // ============================================
+
   function handleLogout() {
     logout();
     setUser(null);
   }
+
+  // ============================================
+  // UPDATE SIMULATION
+  // ============================================
 
   function updateSimulation(field, value) {
     setSimulation((previous) => ({
@@ -324,10 +413,17 @@ function App() {
     }));
   }
 
-  // Authentication
+  // ============================================
+  // AUTHENTICATION
+  // ============================================
+
   if (!user) {
     return <Auth onLoginSuccess={setUser} />;
   }
+
+  // ============================================
+  // MAIN APPLICATION
+  // ============================================
 
   return (
     <div className="app">
@@ -428,7 +524,9 @@ function App() {
             </div>
 
             {balls.length === 0 && !loading && (
-              <p className="empty-message">No deliveries available yet.</p>
+              <p className="empty-message">
+                No deliveries available yet.
+              </p>
             )}
 
             <div className="commentary-list">
@@ -444,7 +542,9 @@ function App() {
                       {item.batter || 'Batter'} vs {item.bowler || 'Bowler'}
                     </strong>
 
-                    <p>{item.commentary || 'No commentary available'}</p>
+                    <p>
+                      {item.commentary || 'No commentary available'}
+                    </p>
 
                     <small>
                       Runs: {item.runs} | Extras: {item.extras} | Wickets: {item.wickets}
@@ -459,7 +559,9 @@ function App() {
                     ) : item.runs === 6 ? (
                       <span className="four">6</span>
                     ) : (
-                      <span className="stat">{item.runs + item.extras}</span>
+                      <span className="stat">
+                        {item.runs + item.extras}
+                      </span>
                     )}
                   </div>
 
@@ -555,7 +657,9 @@ function App() {
                   id="sim-batter"
                   type="text"
                   value={simulation.batter}
-                  onChange={(e) => updateSimulation('batter', e.target.value)}
+                  onChange={(e) =>
+                    updateSimulation('batter', e.target.value)
+                  }
                   placeholder="Enter batter name"
                 />
               </div>
@@ -566,7 +670,9 @@ function App() {
                   id="sim-bowler"
                   type="text"
                   value={simulation.bowler}
-                  onChange={(e) => updateSimulation('bowler', e.target.value)}
+                  onChange={(e) =>
+                    updateSimulation('bowler', e.target.value)
+                  }
                   placeholder="Enter bowler name"
                 />
               </div>
@@ -576,10 +682,14 @@ function App() {
                 <select
                   id="sim-runs"
                   value={simulation.runs}
-                  onChange={(e) => updateSimulation('runs', Number(e.target.value))}
+                  onChange={(e) =>
+                    updateSimulation('runs', Number(e.target.value))
+                  }
                 >
                   {[0, 1, 2, 3, 4, 5, 6].map((run) => (
-                    <option key={run} value={run}>{run}</option>
+                    <option key={run} value={run}>
+                      {run}
+                    </option>
                   ))}
                 </select>
               </div>
@@ -591,7 +701,9 @@ function App() {
                   type="number"
                   min="0"
                   value={simulation.extras}
-                  onChange={(e) => updateSimulation('extras', Number(e.target.value))}
+                  onChange={(e) =>
+                    updateSimulation('extras', Number(e.target.value))
+                  }
                 />
               </div>
 
@@ -602,7 +714,9 @@ function App() {
                   type="number"
                   min="0"
                   value={simulation.wickets}
-                  onChange={(e) => updateSimulation('wickets', Number(e.target.value))}
+                  onChange={(e) =>
+                    updateSimulation('wickets', Number(e.target.value))
+                  }
                 />
               </div>
 
@@ -611,19 +725,25 @@ function App() {
                   <input
                     type="checkbox"
                     checked={simulation.isLegal}
-                    onChange={(e) => updateSimulation('isLegal', e.target.checked)}
+                    onChange={(e) =>
+                      updateSimulation('isLegal', e.target.checked)
+                    }
                   />
                   Legal delivery
                 </label>
               </div>
 
               <div className="form-group full-width">
-                <label htmlFor="sim-commentary">Commentary (optional)</label>
+                <label htmlFor="sim-commentary">
+                  Commentary (optional)
+                </label>
                 <input
                   id="sim-commentary"
                   type="text"
                   value={simulation.commentary}
-                  onChange={(e) => updateSimulation('commentary', e.target.value)}
+                  onChange={(e) =>
+                    updateSimulation('commentary', e.target.value)
+                  }
                   placeholder="Enter commentary"
                 />
               </div>
@@ -654,6 +774,7 @@ function App() {
         {/* Prediction and Leaderboard */}
         <div className="content-grid">
 
+          {/* Prediction */}
           <section className="panel">
 
             <div className="panel-heading">
@@ -664,12 +785,17 @@ function App() {
             </div>
 
             <p className="section-description">
-              Predict how many runs will be scored in over 3.
+              Predict how many runs will be scored in over {nextPredictionOver + 1}.
             </p>
 
-            <form className="feature-form" onSubmit={handleSubmitPrediction}>
+            <form
+              className="feature-form"
+              onSubmit={handleSubmitPrediction}
+            >
 
-              <label htmlFor="predictionBucket">Select your prediction</label>
+              <label htmlFor="predictionBucket">
+                Select your prediction
+              </label>
 
               <select
                 id="predictionBucket"
@@ -773,7 +899,10 @@ function App() {
             Ask questions about the current match and get answers based on match data.
           </p>
 
-          <form className="feature-form horizontal-form" onSubmit={handleAskMatch}>
+          <form
+            className="feature-form horizontal-form"
+            onSubmit={handleAskMatch}
+          >
 
             <input
               type="text"
@@ -793,7 +922,9 @@ function App() {
 
           </form>
 
-          {askError && <p className="error-message">{askError}</p>}
+          {askError && (
+            <p className="error-message">{askError}</p>
+          )}
 
           {answer && (
             <div className="ai-answer">
@@ -817,7 +948,9 @@ function App() {
           </div>
 
           {chatLoading && (
-            <p className="info-message">Loading chat messages...</p>
+            <p className="info-message">
+              Loading chat messages...
+            </p>
           )}
 
           <div className="chat-messages">
@@ -830,6 +963,7 @@ function App() {
 
             {chatMessages.map((message) => (
               <div className="chat-message" key={message._id}>
+
                 <div className="chat-message-header">
                   <strong>{message.userId?.name || 'Fan'}</strong>
 
@@ -839,14 +973,20 @@ function App() {
                 </div>
 
                 <p>{message.text}</p>
+
               </div>
             ))}
 
           </div>
 
-          {chatError && <p className="error-message">{chatError}</p>}
+          {chatError && (
+            <p className="error-message">{chatError}</p>
+          )}
 
-          <form className="feature-form horizontal-form" onSubmit={handleSendMessage}>
+          <form
+            className="feature-form horizontal-form"
+            onSubmit={handleSendMessage}
+          >
 
             <input
               type="text"
@@ -866,7 +1006,9 @@ function App() {
 
           </form>
 
-          <p className="small">Please keep the conversation respectful.</p>
+          <p className="small">
+            Please keep the conversation respectful.
+          </p>
 
         </section>
 
