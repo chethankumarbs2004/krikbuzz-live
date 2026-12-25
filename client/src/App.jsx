@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from 'react';
 import calculateLiveScore from './utils/scoreCalculator';
 import useLiveMatch from './hooks/useLiveMatch';
@@ -51,8 +52,6 @@ function App() {
   // Admin simulation
   const [simulation, setSimulation] = useState({
     innings: 1,
-    over: 3,
-    ball: 1,
     batter: '',
     bowler: '',
     runs: 0,
@@ -131,7 +130,7 @@ function App() {
       const token = sessionStorage.getItem('token');
 
       const response = await fetch(`${API_URL}/matches/${MATCH_ID}/chat`, {
-    method: 'POST',
+        method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`
@@ -278,7 +277,16 @@ function App() {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`
         },
-        body: JSON.stringify(simulation)
+        body: JSON.stringify({
+          innings: simulation.innings,
+          batter: simulation.batter,
+          bowler: simulation.bowler,
+          runs: simulation.runs,
+          extras: simulation.extras,
+          wickets: simulation.wickets,
+          isLegal: simulation.isLegal,
+          commentary: simulation.commentary
+        })
       });
 
       const data = await response.json();
@@ -291,12 +299,12 @@ function App() {
 
       setSimulation((previous) => ({
         ...previous,
-        ball: previous.ball + 1,
         runs: 0,
         extras: 0,
         wickets: 0,
         commentary: ''
       }));
+
     } catch (err) {
       setSimulationError(err.message);
     } finally {
@@ -353,25 +361,17 @@ function App() {
           </div>
 
           <div className="live-indicator">
-            <span
-              className={
-                connected ? 'connected-dot' : 'disconnected-dot'
-              }
-            />
+            <span className={connected ? 'connected-dot' : 'disconnected-dot'} />
             {connected ? 'CONNECTED' : 'DISCONNECTED'}
           </div>
         </section>
 
         {/* Loading and Error Messages */}
         {loading && (
-          <p className="info-message">
-            Loading match information...
-          </p>
+          <p className="info-message">Loading match information...</p>
         )}
 
-        {error && (
-          <p className="error-message">{error}</p>
-        )}
+        {error && <p className="error-message">{error}</p>}
 
         {/* Live Match Score Card */}
         <section className="match-card">
@@ -393,15 +393,9 @@ function App() {
             </div>
 
             <div className="score">
-              <h1>
-                {score.runs}/{score.wickets}
-              </h1>
-
+              <h1>{score.runs}/{score.wickets}</h1>
               <p>{score.overs} Overs</p>
-
-              <span>
-                Run Rate: {score.runRate}
-              </span>
+              <span>Run Rate: {score.runRate}</span>
             </div>
 
             <div className="team">
@@ -434,9 +428,7 @@ function App() {
             </div>
 
             {balls.length === 0 && !loading && (
-              <p className="empty-message">
-                No deliveries available yet.
-              </p>
+              <p className="empty-message">No deliveries available yet.</p>
             )}
 
             <div className="commentary-list">
@@ -452,9 +444,7 @@ function App() {
                       {item.batter || 'Batter'} vs {item.bowler || 'Bowler'}
                     </strong>
 
-                    <p>
-                      {item.commentary || 'No commentary available'}
-                    </p>
+                    <p>{item.commentary || 'No commentary available'}</p>
 
                     <small>
                       Runs: {item.runs} | Extras: {item.extras} | Wickets: {item.wickets}
@@ -469,9 +459,7 @@ function App() {
                     ) : item.runs === 6 ? (
                       <span className="four">6</span>
                     ) : (
-                      <span className="stat">
-                        {item.runs + item.extras}
-                      </span>
+                      <span className="stat">{item.runs + item.extras}</span>
                     )}
                   </div>
 
@@ -517,7 +505,6 @@ function App() {
 
             <div className="match-status">
               <span>Connection Status</span>
-
               <strong className={connected ? 'status-online' : 'status-offline'}>
                 {connected ? 'Connected' : 'Disconnected'}
               </strong>
@@ -547,10 +534,7 @@ function App() {
 
             <h3>Simulate Live Delivery</h3>
 
-            <form
-              className="admin-form"
-              onSubmit={handleSimulateBall}
-            >
+            <form className="admin-form" onSubmit={handleSimulateBall}>
 
               <div className="form-group">
                 <label htmlFor="sim-innings">Innings</label>
@@ -566,40 +550,12 @@ function App() {
               </div>
 
               <div className="form-group">
-                <label htmlFor="sim-over">Over (starting from 0)</label>
-                <input
-                  id="sim-over"
-                  type="number"
-                  min="0"
-                  value={simulation.over}
-                  onChange={(e) =>
-                    updateSimulation('over', Number(e.target.value))
-                  }
-                />
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="sim-ball">Ball</label>
-                <input
-                  id="sim-ball"
-                  type="number"
-                  min="1"
-                  value={simulation.ball}
-                  onChange={(e) =>
-                    updateSimulation('ball', Number(e.target.value))
-                  }
-                />
-              </div>
-
-              <div className="form-group">
                 <label htmlFor="sim-batter">Batter</label>
                 <input
                   id="sim-batter"
                   type="text"
                   value={simulation.batter}
-                  onChange={(e) =>
-                    updateSimulation('batter', e.target.value)
-                  }
+                  onChange={(e) => updateSimulation('batter', e.target.value)}
                   placeholder="Enter batter name"
                 />
               </div>
@@ -610,9 +566,7 @@ function App() {
                   id="sim-bowler"
                   type="text"
                   value={simulation.bowler}
-                  onChange={(e) =>
-                    updateSimulation('bowler', e.target.value)
-                  }
+                  onChange={(e) => updateSimulation('bowler', e.target.value)}
                   placeholder="Enter bowler name"
                 />
               </div>
@@ -622,14 +576,10 @@ function App() {
                 <select
                   id="sim-runs"
                   value={simulation.runs}
-                  onChange={(e) =>
-                    updateSimulation('runs', Number(e.target.value))
-                  }
+                  onChange={(e) => updateSimulation('runs', Number(e.target.value))}
                 >
                   {[0, 1, 2, 3, 4, 5, 6].map((run) => (
-                    <option key={run} value={run}>
-                      {run}
-                    </option>
+                    <option key={run} value={run}>{run}</option>
                   ))}
                 </select>
               </div>
@@ -641,9 +591,7 @@ function App() {
                   type="number"
                   min="0"
                   value={simulation.extras}
-                  onChange={(e) =>
-                    updateSimulation('extras', Number(e.target.value))
-                  }
+                  onChange={(e) => updateSimulation('extras', Number(e.target.value))}
                 />
               </div>
 
@@ -654,9 +602,7 @@ function App() {
                   type="number"
                   min="0"
                   value={simulation.wickets}
-                  onChange={(e) =>
-                    updateSimulation('wickets', Number(e.target.value))
-                  }
+                  onChange={(e) => updateSimulation('wickets', Number(e.target.value))}
                 />
               </div>
 
@@ -665,25 +611,19 @@ function App() {
                   <input
                     type="checkbox"
                     checked={simulation.isLegal}
-                    onChange={(e) =>
-                      updateSimulation('isLegal', e.target.checked)
-                    }
+                    onChange={(e) => updateSimulation('isLegal', e.target.checked)}
                   />
                   Legal delivery
                 </label>
               </div>
 
               <div className="form-group full-width">
-                <label htmlFor="sim-commentary">
-                  Commentary (optional)
-                </label>
+                <label htmlFor="sim-commentary">Commentary (optional)</label>
                 <input
                   id="sim-commentary"
                   type="text"
                   value={simulation.commentary}
-                  onChange={(e) =>
-                    updateSimulation('commentary', e.target.value)
-                  }
+                  onChange={(e) => updateSimulation('commentary', e.target.value)}
                   placeholder="Enter commentary"
                 />
               </div>
@@ -694,24 +634,18 @@ function App() {
                   type="submit"
                   disabled={simulationLoading}
                 >
-                  {simulationLoading
-                    ? 'Simulating...'
-                    : 'Simulate Delivery'}
+                  {simulationLoading ? 'Simulating...' : 'Simulate Delivery'}
                 </button>
               </div>
 
             </form>
 
             {simulationMessage && (
-              <p className="success-message">
-                {simulationMessage}
-              </p>
+              <p className="success-message">{simulationMessage}</p>
             )}
 
             {simulationError && (
-              <p className="error-message">
-                {simulationError}
-              </p>
+              <p className="error-message">{simulationError}</p>
             )}
 
           </section>
@@ -733,14 +667,9 @@ function App() {
               Predict how many runs will be scored in over 3.
             </p>
 
-            <form
-              className="feature-form"
-              onSubmit={handleSubmitPrediction}
-            >
+            <form className="feature-form" onSubmit={handleSubmitPrediction}>
 
-              <label htmlFor="predictionBucket">
-                Select your prediction
-              </label>
+              <label htmlFor="predictionBucket">Select your prediction</label>
 
               <select
                 id="predictionBucket"
@@ -757,23 +686,17 @@ function App() {
                 type="submit"
                 disabled={submittingPrediction}
               >
-                {submittingPrediction
-                  ? 'Submitting...'
-                  : 'Submit Prediction'}
+                {submittingPrediction ? 'Submitting...' : 'Submit Prediction'}
               </button>
 
             </form>
 
             {predictionMessage && (
-              <p className="success-message">
-                {predictionMessage}
-              </p>
+              <p className="success-message">{predictionMessage}</p>
             )}
 
             {predictionError && (
-              <p className="error-message">
-                {predictionError}
-              </p>
+              <p className="error-message">{predictionError}</p>
             )}
 
           </section>
@@ -793,15 +716,11 @@ function App() {
               onClick={loadLeaderboard}
               disabled={leaderboardLoading}
             >
-              {leaderboardLoading
-                ? 'Loading...'
-                : 'Load Leaderboard'}
+              {leaderboardLoading ? 'Loading...' : 'Load Leaderboard'}
             </button>
 
             {leaderboardError && (
-              <p className="error-message">
-                {leaderboardError}
-              </p>
+              <p className="error-message">{leaderboardError}</p>
             )}
 
             {leaderboard.length > 0 && (
@@ -854,10 +773,7 @@ function App() {
             Ask questions about the current match and get answers based on match data.
           </p>
 
-          <form
-            className="feature-form horizontal-form"
-            onSubmit={handleAskMatch}
-          >
+          <form className="feature-form horizontal-form" onSubmit={handleAskMatch}>
 
             <input
               type="text"
@@ -877,9 +793,7 @@ function App() {
 
           </form>
 
-          {askError && (
-            <p className="error-message">{askError}</p>
-          )}
+          {askError && <p className="error-message">{askError}</p>}
 
           {answer && (
             <div className="ai-answer">
@@ -903,9 +817,7 @@ function App() {
           </div>
 
           {chatLoading && (
-            <p className="info-message">
-              Loading chat messages...
-            </p>
+            <p className="info-message">Loading chat messages...</p>
           )}
 
           <div className="chat-messages">
@@ -917,14 +829,9 @@ function App() {
             )}
 
             {chatMessages.map((message) => (
-              <div
-                className="chat-message"
-                key={message._id}
-              >
+              <div className="chat-message" key={message._id}>
                 <div className="chat-message-header">
-                  <strong>
-                    {message.userId?.name || 'Fan'}
-                  </strong>
+                  <strong>{message.userId?.name || 'Fan'}</strong>
 
                   <small>
                     {new Date(message.createdAt).toLocaleTimeString()}
@@ -937,14 +844,9 @@ function App() {
 
           </div>
 
-          {chatError && (
-            <p className="error-message">{chatError}</p>
-          )}
+          {chatError && <p className="error-message">{chatError}</p>}
 
-          <form
-            className="feature-form horizontal-form"
-            onSubmit={handleSendMessage}
-          >
+          <form className="feature-form horizontal-form" onSubmit={handleSendMessage}>
 
             <input
               type="text"
@@ -964,9 +866,7 @@ function App() {
 
           </form>
 
-          <p className="small">
-            Please keep the conversation respectful.
-          </p>
+          <p className="small">Please keep the conversation respectful.</p>
 
         </section>
 
