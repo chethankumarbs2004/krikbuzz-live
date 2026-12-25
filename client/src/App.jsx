@@ -6,7 +6,7 @@ import Auth from './Auth';
 import { logout } from './utils/auth';
 import './App.css';
 
-const MATCH_ID = '6b2b756b093520c06cb2049e';
+const MATCH_ID = 'demo';
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
 function App() {

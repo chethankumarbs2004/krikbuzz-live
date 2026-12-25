@@ -1,7 +1,15 @@
+
 const mongoose = require("mongoose");
 
 const matchSchema = new mongoose.Schema(
   {
+    slug: {
+      type: String,
+      unique: true,
+      sparse: true,
+      trim: true,
+    },
+
     teamA: {
       type: String,
       required: true,
@@ -37,7 +45,7 @@ const matchSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
     },
-    
+
     lastSeq: {
       type: Number,
       default: 0,
@@ -45,7 +53,7 @@ const matchSchema = new mongoose.Schema(
   },
   {
     timestamps: true,
-  },
+  }
 );
 
 const Match = mongoose.model("Match", matchSchema);

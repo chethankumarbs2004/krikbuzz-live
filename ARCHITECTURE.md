@@ -4,29 +4,36 @@
 
 Krikbuzz Live follows a client-server architecture.
 
-The React frontend communicates with the Node.js backend through REST APIs for standard operations and WebSockets for real-time updates.
+The React frontend communicates with the Node.js and Express backend using REST APIs for standard operations and WebSockets for real-time communication.
 
-MongoDB stores application data, while Google Gemini provides AI-powered commentary, chat moderation, and match question answering.
+MongoDB Atlas stores application data, while Google Gemini provides AI-powered commentary, chat moderation, and match question answering.
+
+The application supports two user roles: Fan and Admin.
 
 ## 2. Architecture Diagram
 
 ```mermaid
 flowchart TD
     A[Fan / Admin] --> B[React Frontend]
-    B --> C[Express REST API]
-    B <--> D[WebSocket Server]
+    B -->|REST API| C[Express Backend]
+    B <-->|WebSocket| D[WebSocket Server]
+
     C --> E[JWT Authentication]
-    C --> F[MongoDB Atlas]
-    C --> G[Google Gemini API]
-    D --> F
-    F --> H[Users]
-    F --> I[Matches]
-    F --> J[Deliveries]
-    F --> K[Predictions]
-    F --> L[Chat Messages]
-    G --> M[AI Commentary]
-    G --> N[Chat Moderation]
-    G --> O[Ask Match AI]
+    C --> F[Business Logic]
+    F --> G[MongoDB Atlas]
+
+    D --> G
+
+    G --> H[Users]
+    G --> I[Matches]
+    G --> J[Ball Deliveries]
+    G --> K[Predictions]
+    G --> L[Chat Messages]
+
+    F --> M[Google Gemini API]
+    M --> N[AI Commentary]
+    M --> O[Chat Moderation]
+    M --> P[Ask Match AI]
 ```
 
 ## 3. Technology Layers
@@ -35,8 +42,8 @@ flowchart TD
 - React.js for component-based UI.
 - Vite for development and production builds.
 - CSS for responsive styling.
-- Fetch API for backend communication.
-- Native WebSocket client for live updates.
+- Fetch API for REST communication.
+- Native WebSocket client for real-time updates.
 
 ### Backend
 - Node.js runtime.
@@ -47,7 +54,9 @@ flowchart TD
 - Native WebSocket implementation using `ws`.
 
 ### Database
+
 MongoDB Atlas stores:
+
 - Users
 - Matches
 - Ball deliveries
@@ -55,15 +64,17 @@ MongoDB Atlas stores:
 - Chat messages
 
 ### AI Services
-Google Gemini API supports:
-- Ball-by-ball commentary generation.
-- Chat content moderation.
-- Match question answering.
 
-## 4. Authentication Flow
+Google Gemini API supports:
+
+- Ball-by-ball commentary generation.
+- Chat message moderation.
+- Match-related question answering.
+
+## 4. Authentication and Authorization Flow
 
 1. User registers with name, email, and password.
-2. Backend validates the registration details.
+2. Backend validates registration details.
 3. Password is hashed using bcryptjs.
 4. User information is stored in MongoDB.
 5. During login, credentials are verified.
@@ -72,42 +83,11 @@ Google Gemini API supports:
 8. Protected backend routes verify the JWT.
 9. Admin-only routes additionally verify the user's role.
 
+Public registration creates Fan accounts. Admin permissions are enforced by backend middleware rather than relying only on frontend visibility.
+
 ## 5. Live Match Data Flow
 
 1. Admin submits a delivery through the simulation API.
-2. Backend validates the request.
-3. A unique sequence number is assigned to the delivery.
-4. Delivery is stored in MongoDB.
-5. Backend broadcasts the delivery through WebSockets.
-6. Connected fans receive the update.
-7. Frontend updates the score and match feed.
-8. Gemini generates commentary asynchronously.
-9. Generated commentary is stored and broadcast separately.
-
-## 6. WebSocket Reconnection and Replay
-
-Each delivery has an increasing sequence number.
-
-When a client connects, it sends the latest sequence number it has received using the `since` parameter.
-
-The server retrieves missed deliveries and sends them in sequence order.
-
-This helps clients recover missed updates after reconnecting.
-
-## 7. Prediction System
-
-1. Authenticated fan selects an innings, over, and run bucket.
-2. Backend checks whether the over has already started.
-3. One prediction per fan per over is enforced.
-4. Predictions are stored in MongoDB.
-5. Once the over is completed, an authorized admin can settle predictions.
-6. Points are calculated based on prediction accuracy.
-7. Leaderboard displays total points and rankings.
-
-## 8. Live Chat System
-
-1. Authenticated user submits a message.
-2. Backend applies rate limiting.
-3. Gemini checks the message for abusive content.
-4. Invalid content is rejected.
-5. Approved messages
+2. Backend validates the request and match status.
+3. Backend calculates the delivery's over and ball number using the legal delivery count.
+4. A unique sequence

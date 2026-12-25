@@ -1,3 +1,4 @@
+
 const express = require("express");
 
 const { broadcastBall, broadcastCommentary } = require("../socket");
@@ -9,6 +10,7 @@ const Ball = require("../models/Ball");
 const calculateScore = require("../utils/scoreCalculator");
 const generateCommentary = require("../utils/aiCommentary");
 const askMatchAssistant = require("../utils/aiMatchAssistant");
+const findMatch = require("../utils/findMatch");
 
 const router = express.Router();
 
@@ -85,6 +87,7 @@ router.get("/", async (req, res) => {
 
 // ============================================
 // GET: Deliveries after a sequence number
+// Supports ObjectId and demo
 // ============================================
 
 router.get("/:id/balls", async (req, res) => {
@@ -98,7 +101,7 @@ router.get("/:id/balls", async (req, res) => {
       });
     }
 
-    const match = await Match.findById(id);
+    const match = await findMatch(id);
 
     if (!match) {
       return res.status(404).json({
@@ -107,7 +110,7 @@ router.get("/:id/balls", async (req, res) => {
     }
 
     const balls = await Ball.find({
-      matchId: id,
+      matchId: match._id,
       seq: { $gt: since },
     })
       .sort({ seq: 1 })
@@ -127,11 +130,12 @@ router.get("/:id/balls", async (req, res) => {
 
 // ============================================
 // GET: Current score
+// Supports ObjectId and demo
 // ============================================
 
 router.get("/:id/score", async (req, res) => {
   try {
-    const match = await Match.findById(req.params.id);
+    const match = await findMatch(req.params.id);
 
     if (!match) {
       return res.status(404).json({
@@ -161,6 +165,7 @@ router.get("/:id/score", async (req, res) => {
 
 // ============================================
 // AI: Ask Match Assistant
+// Supports ObjectId and demo
 // ============================================
 
 router.post("/:id/ask", protect, async (req, res) => {
@@ -177,7 +182,7 @@ router.post("/:id/ask", protect, async (req, res) => {
       });
     }
 
-    const match = await Match.findById(req.params.id);
+    const match = await findMatch(req.params.id);
 
     if (!match) {
       return res.status(404).json({
@@ -237,6 +242,7 @@ router.post("/:id/ask", protect, async (req, res) => {
 
 // ============================================
 // ADMIN ONLY: Simulate a cricket delivery
+// Supports ObjectId and demo
 // ============================================
 
 router.post("/:id/simulate", protect, adminOnly, async (req, res) => {
@@ -254,7 +260,6 @@ router.post("/:id/simulate", protect, adminOnly, async (req, res) => {
       commentary = "",
     } = req.body;
 
-    // Validate delivery information
     if (
       !Number.isInteger(innings) ||
       innings < 1 ||
@@ -275,8 +280,7 @@ router.post("/:id/simulate", protect, adminOnly, async (req, res) => {
       });
     }
 
-    // Find match
-    const match = await Match.findById(id);
+    const match = await findMatch(id);
 
     if (!match) {
       return res.status(404).json({
@@ -296,28 +300,23 @@ router.post("/:id/simulate", protect, adminOnly, async (req, res) => {
       });
     }
 
-    // Count legal deliveries in the current innings
     const legalBallCount = await Ball.countDocuments({
-      matchId: id,
+      matchId: match._id,
       innings,
       isLegal: true,
     });
 
-    // Check innings over limit
     if (legalBallCount >= match.totalOvers * 6) {
       return res.status(400).json({
         message: "This innings has reached its over limit",
       });
     }
 
-    // Calculate correct over and ball number
-    // Database over numbering starts from 0
     const over = Math.floor(legalBallCount / 6);
     const ball = (legalBallCount % 6) + 1;
 
-    // Generate next unique sequence number
     const updatedMatch = await Match.findOneAndUpdate(
-      { _id: id },
+      { _id: match._id },
       { $inc: { lastSeq: 1 } },
       { new: true }
     );
@@ -328,9 +327,8 @@ router.post("/:id/simulate", protect, adminOnly, async (req, res) => {
       });
     }
 
-    // Save delivery
     const newBall = await Ball.create({
-      matchId: id,
+      matchId: match._id,
       innings,
       seq: updatedMatch.lastSeq,
       over,
@@ -344,10 +342,8 @@ router.post("/:id/simulate", protect, adminOnly, async (req, res) => {
       commentary: commentary.trim(),
     });
 
-    // Broadcast delivery to connected fans
     broadcastBall(newBall);
 
-    // Generate AI commentary in the background
     if (!commentary.trim()) {
       (async () => {
         try {

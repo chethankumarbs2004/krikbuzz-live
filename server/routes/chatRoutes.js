@@ -2,8 +2,9 @@
 const express = require("express");
 const router = express.Router();
 
-const Match = require("../models/Match");
 const ChatMessage = require("../models/ChatMessage");
+const findMatch = require("../utils/findMatch");
+
 const { protect } = require("../middleware/authMiddleware");
 const rateLimit = require("express-rate-limit");
 const moderateMessage = require("../utils/aiModeration");
@@ -21,10 +22,14 @@ const chatLimiter = rateLimit({
   legacyHeaders: false,
 });
 
-// GET previous chat messages
+// ============================================
+// GET: Previous chat messages
+// Supports ObjectId and demo
+// ============================================
+
 router.get("/:id/chat", protect, async (req, res) => {
   try {
-    const match = await Match.findById(req.params.id);
+    const match = await findMatch(req.params.id);
 
     if (!match) {
       return res.status(404).json({
@@ -33,13 +38,15 @@ router.get("/:id/chat", protect, async (req, res) => {
     }
 
     const messages = await ChatMessage.find({
-      matchId: req.params.id,
+      matchId: match._id,
     })
       .populate("userId", "name")
       .sort({ createdAt: 1 })
       .limit(100);
 
-    return res.status(200).json({ messages });
+    return res.status(200).json({
+      messages,
+    });
   } catch (error) {
     console.error("Fetch chat error:", error.message);
 
@@ -49,7 +56,11 @@ router.get("/:id/chat", protect, async (req, res) => {
   }
 });
 
-// POST a new chat message
+// ============================================
+// POST: Send a new chat message
+// Supports ObjectId and demo
+// ============================================
+
 router.post("/:id/chat", protect, chatLimiter, async (req, res) => {
   try {
     const { text } = req.body;
@@ -66,7 +77,7 @@ router.post("/:id/chat", protect, chatLimiter, async (req, res) => {
       });
     }
 
-    const match = await Match.findById(req.params.id);
+    const match = await findMatch(req.params.id);
 
     if (!match) {
       return res.status(404).json({
@@ -97,17 +108,20 @@ router.post("/:id/chat", protect, chatLimiter, async (req, res) => {
 
     // Save message in MongoDB
     const message = await ChatMessage.create({
-      matchId: req.params.id,
+      matchId: match._id,
       userId: req.user._id,
       text: text.trim(),
     });
 
-    const populatedMessage = await message.populate("userId", "name");
+    const populatedMessage = await message.populate(
+      "userId",
+      "name"
+    );
 
-// Broadcast the saved message to connected fans
-broadcastChatMessage(populatedMessage);
+    // Broadcast the saved message to connected fans
+    broadcastChatMessage(populatedMessage);
 
-return res.status(201).json({
+    return res.status(201).json({
       message: "Chat message sent successfully",
       chat: populatedMessage,
     });

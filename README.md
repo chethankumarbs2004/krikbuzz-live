@@ -1,20 +1,75 @@
+
 # 🏏 Krikbuzz Live
 
-**Real-Time Cricket Scoring and Fan Engagement Platform with AI-Powered Commentary**
+### Real-Time Cricket Scoring and Fan Engagement Platform with AI-Powered Commentary
 
-Krikbuzz Live is a full-stack cricket application that provides live ball-by-ball score updates, real-time fan interaction, over predictions, leaderboards, and AI-powered cricket commentary.
+Krikbuzz Live is a full-stack cricket application designed to provide real-time match updates, interactive fan engagement, over predictions, leaderboards, and AI-powered features.
 
-## 🚀 Features
+The platform allows fans to follow live cricket deliveries, participate in predictions, communicate through live chat, and interact with an AI match assistant.
 
-- **User Authentication:** Secure signup and login with JWT authentication and Fan/Admin roles.
-- **Live Cricket Score:** Ball-by-ball score updates with runs, wickets, overs, and run rate.
-- **Real-Time Updates:** WebSocket-based live delivery broadcasting.
-- **Over Predictions:** Fans predict the total runs in an over and earn points.
-- **Leaderboard:** Displays fan rankings based on prediction accuracy.
-- **Live Chat:** Real-time fan communication with rate limiting and AI moderation.
-- **AI Commentary:** Generates contextual cricket commentary from delivery data.
-- **Ask Match AI:** Allows users to ask questions about match statistics.
-- **Responsive UI:** Designed for desktop and mobile devices.
+## 🚀 Live Application
+
+- **Frontend:** https://krikbuzz-live-opal.vercel.app
+- **Backend API:** https://krikbuzz-live-jg3z.onrender.com
+- **Health Check:** https://krikbuzz-live-jg3z.onrender.com/api/health
+- **GitHub Repository:** https://github.com/chethankumarbs2004/krikbuzz-live
+
+## ✨ Features
+
+### 1. Authentication and Authorization
+- User registration and login.
+- JWT-based authentication.
+- Password hashing using bcryptjs.
+- Two roles: Fan and Admin.
+- Server-side role-based access control.
+
+### 2. Live Cricket Scoring
+- Ball-by-ball delivery storage.
+- Automatic delivery sequence numbering.
+- Runs, wickets, extras, and legal ball tracking.
+- Automatic over calculation.
+- Live run rate calculation.
+
+### 3. Real-Time WebSocket Updates
+- Live delivery broadcasting.
+- Real-time chat updates.
+- AI commentary broadcasting.
+- Sequence-based missed-delivery replay using the `since` parameter.
+
+### 4. Over Predictions
+- Fans predict the total runs scored in an upcoming over.
+- Prediction buckets:
+  - 0–5 runs
+  - 6–10 runs
+  - 11+ runs
+- One prediction per fan per over.
+- Predictions lock when the over begins.
+- Admin can settle predictions after six legal deliveries.
+
+### 5. Prediction Leaderboard
+- Points based on prediction accuracy.
+- Exact bucket prediction: 10 points.
+- Adjacent bucket prediction: 3 points.
+- Fan rankings based on accumulated points.
+
+### 6. Live Fan Chat
+- Real-time communication.
+- Message history.
+- Maximum five messages per user within ten seconds.
+- AI-based message moderation.
+- Abusive messages rejected with HTTP 422.
+
+### 7. AI-Powered Features
+- Ball-by-ball AI commentary.
+- AI chat moderation.
+- Ask Match AI for match-related questions.
+- Match answers grounded in stored match statistics.
+
+### 8. Responsive User Interface
+- Desktop and mobile-friendly design.
+- Live connection status.
+- Match statistics.
+- Loading, error, and empty states.
 
 ## 🛠️ Technology Stack
 
@@ -22,12 +77,50 @@ Krikbuzz Live is a full-stack cricket application that provides live ball-by-bal
 |---|---|
 | Frontend | React.js, Vite, CSS |
 | Backend | Node.js, Express.js |
-| Database | MongoDB, Mongoose |
+| Database | MongoDB Atlas, Mongoose |
 | Authentication | JWT, bcryptjs |
-| Real-Time Communication | WebSocket (`ws`) |
-| AI Integration | Google Gemini API |
+| Real-Time | WebSocket (`ws`) |
+| AI | Google Gemini API |
 | API Testing | Postman |
 | Version Control | Git, GitHub |
+| Frontend Deployment | Vercel |
+| Backend Deployment | Render |
+
+## 🏗️ Project Architecture
+
+```text
+                  ┌─────────────────────┐
+                  │     React Client    │
+                  │    (Vite + CSS)     │
+                  └──────────┬──────────┘
+                             │
+                  REST API + WebSocket
+                             │
+                  ┌──────────▼──────────┐
+                  │   Node.js / Express │
+                  │      Backend        │
+                  └──────────┬──────────┘
+                             │
+          ┌──────────────────┼──────────────────┐
+          │                  │                  │
+   ┌──────▼──────┐    ┌──────▼──────┐    ┌──────▼──────┐
+   │ Authentication│  │ Match APIs  │    │ Chat APIs   │
+   │ JWT / bcrypt  │  │ Predictions │    │ Moderation  │
+   └──────────────┘    └─────────────┘    └─────────────┘
+                             │
+                  ┌──────────▼──────────┐
+                  │     MongoDB Atlas   │
+                  │ Users, Matches,     │
+                  │ Balls, Predictions, │
+                  │ Chat Messages       │
+                  └─────────────────────┘
+                             │
+                  ┌──────────▼──────────┐
+                  │    Google Gemini    │
+                  │ Commentary, Chat    │
+                  │ Moderation, Q&A     │
+                  └─────────────────────┘
+```
 
 ## 📁 Project Structure
 
@@ -53,17 +146,18 @@ krikbuzz-live/
 │   └── socket.js
 │
 ├── .gitignore
-└── README.md
+├── README.md
+└── ARCHITECTURE.md
 ```
 
-## ⚙️ Local Setup
+## ⚙️ Local Installation and Setup
 
 ### Prerequisites
 
-- Node.js
-- npm
+- Node.js and npm
 - MongoDB Atlas account
 - Google Gemini API key
+- Git
 
 ### 1. Clone the repository
 
@@ -79,7 +173,7 @@ cd client
 npm install
 ```
 
-Create `client/.env`:
+Create a `client/.env` file:
 
 ```env
 VITE_API_URL=http://localhost:5000/api
@@ -88,12 +182,14 @@ VITE_WS_URL=ws://localhost:5000
 
 ### 3. Install backend dependencies
 
+Open another terminal:
+
 ```bash
-cd ../server
+cd krikbuzz-live/server
 npm install
 ```
 
-Create `server/.env`:
+Create a `server/.env` file:
 
 ```env
 PORT=5000
@@ -112,44 +208,52 @@ From the `server` directory:
 npm run dev
 ```
 
-Backend API: `http://localhost:5000`
+Backend:
 
-Health check: `http://localhost:5000/api/health`
+```text
+http://localhost:5000
+```
+
+Health check:
+
+```text
+http://localhost:5000/api/health
+```
 
 ### 5. Start the frontend
 
 Open another terminal:
 
 ```bash
-cd client
+cd krikbuzz-live/client
 npm run dev
 ```
 
-Frontend: `http://localhost:5173`
+Frontend:
 
-## 🔌 Main API Endpoints
+```text
+http://localhost:5173
+```
+
+## 🔌 API Endpoints
 
 | Method | Endpoint | Description |
 |---|---|---|
-| GET | `/api/health` | Server health check |
-| POST | `/api/auth/signup` | Register a user |
-| POST | `/api/auth/login` | Login |
-| GET | `/api/matches` | Get matches |
-| GET | `/api/matches/:id/balls` | Get match deliveries |
+| GET | `/api/health` | Health check |
+| POST | `/api/auth/signup` | User registration |
+| POST | `/api/auth/login` | User login |
+| GET | `/api/matches` | List matches |
+| GET | `/api/matches/:id/balls` | Retrieve deliveries |
+| GET | `/api/matches/:id/score` | Retrieve match score |
+| POST | `/api/matches/:id/simulate` | Simulate delivery (Admin) |
 | POST | `/api/matches/:id/predictions` | Submit prediction |
-| GET | `/api/matches/:id/leaderboard` | Get leaderboard |
-| GET | `/api/matches/:id/chat` | Get chat messages |
+| POST | `/api/matches/:id/predictions/settle` | Settle predictions (Admin) |
+| GET | `/api/matches/:id/leaderboard` | Retrieve leaderboard |
+| GET | `/api/matches/:id/chat` | Retrieve chat history |
 | POST | `/api/matches/:id/chat` | Send chat message |
 | POST | `/api/matches/:id/ask` | Ask Match AI |
-| POST | `/api/matches/:id/simulate` | Simulate deliveries (Admin) |
 
-## 🔄 Real-Time Communication
-
-Krikbuzz Live uses WebSocket connections to broadcast:
-
-- New ball deliveries.
-- Live chat messages.
-- AI-generated commentary.
+## 🔄 WebSocket Communication
 
 WebSocket endpoint:
 
@@ -157,22 +261,56 @@ WebSocket endpoint:
 /ws?matchId=<matchId>&since=<sequence>
 ```
 
+The client connects to a match and receives real-time updates.
+
+When reconnecting, the `since` parameter identifies the last received delivery sequence. The server replays subsequent stored deliveries in sequence order.
+
+Supported event types:
+
+- `ball`
+- `chat`
+- `commentary`
+
 ## 🤖 AI Integration
 
-Google Gemini API powers:
+Google Gemini API is used for three main capabilities:
 
-- AI-generated ball-by-ball commentary.
-- Chat message moderation.
-- Match-related question answering using stored match data.
+**AI Commentary:** Generates cricket commentary using delivery information.
+
+**Chat Moderation:** Evaluates fan messages and rejects inappropriate content.
+
+**Ask Match AI:** Answers questions using stored match information rather than inventing match statistics.
+
+AI commentary runs asynchronously so delivery storage and broadcasting do not have to wait for commentary generation.
 
 ## 🔐 Security
 
 - Password hashing with bcryptjs.
-- JWT-based authentication.
-- Role-based access control.
+- JWT authentication.
+- Protected API routes.
+- Admin-only delivery simulation and prediction settlement.
 - Server-side prediction validation.
 - Chat rate limiting.
+- AI-based message moderation.
 - Environment variables for sensitive credentials.
+
+## 🧪 Testing
+
+The application has been tested for:
+
+- User signup and login.
+- Fan/Admin role restrictions.
+- Live WebSocket delivery updates.
+- Automatic score and over calculation.
+- Illegal delivery handling.
+- Prediction submission and duplicate prevention.
+- Prediction settlement and leaderboard updates.
+- Chat message submission and moderation.
+- Chat rate limiting.
+- AI commentary generation.
+- Ask Match AI responses.
+- Responsive UI behavior.
+- Production deployment.
 
 ## 👨‍💻 Developer
 
@@ -182,4 +320,4 @@ Google Gemini API powers:
 
 ## 📌 Project Status
 
-Developed as a full-stack real-time cricket application featuring live scoring, fan engagement, and AI-powered functionality.
+Krikbuzz Live is a deployed full-stack cricket application featuring real-time scoring, WebSocket communication, fan predictions, leaderboards, live chat, and AI-powered functionality.
